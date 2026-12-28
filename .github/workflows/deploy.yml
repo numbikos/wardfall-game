@@ -1,0 +1,46 @@
+name: Deploy Wardfall Web Build
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published, edited]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages'
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download compiled WebGL release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ./dist
+          gh release download wardfall-web-latest --repo "${{ github.repository }}" --pattern "Wardfall-WebGL.zip" --dir "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/Wardfall-WebGL.zip" -d ./dist
+          test -f ./dist/index.html
+      - name: Archive site
+        run: |
+          tar --dereference --hard-dereference --directory ./dist -cf "$RUNNER_TEMP/artifact.tar" .
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          compression-level: 0
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          reporting_interval: 500
