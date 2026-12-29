@@ -2,8 +2,6 @@ name: Deploy Wardfall Web Build
 
 on:
   workflow_dispatch:
-  release:
-    types: [published, edited]
 
 permissions:
   contents: read
